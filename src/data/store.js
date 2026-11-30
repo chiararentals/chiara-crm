@@ -334,7 +334,7 @@ export const actions = {
       ...state,
       leads: patchList(state.leads, leadId, {
         ...patch, contacts: [...(lead.contacts || []), contact],
-        lastContact: today(), followUpDate: form.nextDate || null, ...(gaveFacts ? { factsPending: false } : {}),
+        lastContact: today(), followUpDate: form.nextDate || null, inTasks: false, ...(gaveFacts ? { factsPending: false } : {}),
       }),
     });
   },

@@ -10,7 +10,7 @@ import { useFirm } from '../lib/firm';
 import TodoForm from '../components/TodoForm';
 import { PRIORITIES, isOverdue, sortTodos } from '../lib/todos';
 import { fmtShort, today, plusDays } from '../lib/dates';
-import { TEMPERATURES, followUpState, leadOwner } from '../lib/leads';
+import { TEMPERATURES, followUpState, leadOwner, inTasks } from '../lib/leads';
 import ContactDialog from '../components/ContactDialog';
 import LeadDetail from '../components/LeadDetail';
 
@@ -138,10 +138,11 @@ export default function Todos() {
   const people = onlyMine ? [me] : TEAM;
   // follow-upi kupaca: po izabranom razdoblju ("Svi" = samo kasni i današnji, da ne bude stotine kartica)
   const followUps = leads
+    .filter(inTasks)
     .filter((l) => ['late', 'today', 'soon'].includes(followUpState(l)) && (!firm || l.firm === firm))
     .filter((l) => (when === 'svi' ? l.followUpDate <= t0 : inWhen(l.followUpDate, false)))
     .sort((a, b) => a.followUpDate.localeCompare(b.followUpDate));
-  const overdueCount = todos.filter(isOverdue).length + leads.filter((l) => followUpState(l) === 'late').length;
+  const overdueCount = todos.filter(isOverdue).length + leads.filter((l) => inTasks(l) && followUpState(l) === 'late').length;
   const counts = Object.fromEntries(Object.keys(FIRMS).map((k) => [k, todos.filter((t) => !t.done && t.firm === k).length]));
 
   const markDone = (todo) => {

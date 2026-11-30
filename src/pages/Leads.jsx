@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Plus, Trash2, Upload, MessageSquareText, Download, CalendarDays, Phone, Mail, MessageCircle, Pencil, Check, ChevronDown, Eye, ClipboardEdit } from 'lucide-react';
+import { Plus, Trash2, Upload, MessageSquareText, Download, CalendarDays, Phone, Mail, MessageCircle, Pencil, Check, ChevronDown, Eye, ClipboardEdit, ListPlus } from 'lucide-react';
 import { actions, useData } from '../data';
 import PageHeader from '../components/PageHeader';
 import FirmBadge, { FirmFilter, firmCardStyle } from '../components/FirmBadge';
@@ -12,7 +12,7 @@ import ContactsCalendar from '../components/ContactsCalendar';
 import CleanupDialog from '../components/CleanupDialog';
 import WaBulkDialog from '../components/WaBulkDialog';
 import { exportLeads } from '../lib/exportLeads';
-import { TEMPERATURES, KINDS, contactDay, WA_LABELS, isWhatsApp, waLinkText, parseWhatsAppExcel, followUpState, parseExcelAll, waLink, leadOwner, lateLeads, leadKind, isHidden, contractState } from '../lib/leads';
+import { TEMPERATURES, KINDS, contactDay, WA_LABELS, isWhatsApp, waLinkText, parseWhatsAppExcel, followUpState, parseExcelAll, waLink, leadOwner, lateLeads, leadKind, isHidden, contractState, inTasks } from '../lib/leads';
 import { fmtShort, today, plusDays } from '../lib/dates';
 import { format } from 'date-fns';
 import { useMe } from '../lib/me';
@@ -92,6 +92,9 @@ function LeadCard({ lead, onEdit, onDetail, onContact, onData }) {
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-mist pt-3">
         {lead.review && <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => actions.updateLead(lead.id, { review: false })}><Check size={14} /> Podaci su točni</button>}
         <button className="btn-primary !px-3 !py-1.5 text-xs" onClick={() => onContact(lead)}><Check size={14} /> Follow-up odrađen</button>
+        {!lead.suggestion && (inTasks(lead)
+          ? <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => actions.updateLead(lead.id, { inTasks: false })}><Check size={14} /> U zadacima · makni</button>
+          : <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => actions.updateLead(lead.id, { inTasks: true, ...(lead.followUpDate && lead.followUpDate <= today() ? {} : { followUpDate: today() }) })}><ListPlus size={14} /> Dodaj u zadatke</button>)}
         {isWa && <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => confirm(`Prebaciti „${lead.name}” Marku? Nestaje s popisa WhatsApp, a ostaje u CRM-u kao Markov kupac.`) && actions.moveToMarko([lead.id])}>Prebaci Marku</button>}
         {isWa && wa && <a className="btn-outline !px-3 !py-1.5 text-xs" href={waLinkText(lead.phone, lead.suggestedMessage)} target="_blank" rel="noreferrer"><MessageSquareText size={14} /> WhatsApp{lead.suggestedMessage ? ' s porukom' : ''}</a>}
         <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => onDetail(lead.id)}><Eye size={14} /> Detalji i povijest</button>
