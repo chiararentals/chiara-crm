@@ -6,6 +6,8 @@ import { useMe } from '../lib/me';
 import { ACCEPT, MAX_MB, filesEnabled, openFile, removeFile, uploadFile } from '../data/files';
 import { fmtDate } from '../lib/dates';
 
+export const VILLA_REGIONS = { istra: { label: 'Istra', badge: 'bg-emerald-100 text-emerald-800' }, kvarner: { label: 'Kvarner', badge: 'bg-sky-100 text-sky-800' }, dalmacija: { label: 'Dalmacija', badge: 'bg-amber-100 text-amber-800' } };
+
 export const VILLA_STATUS = {
   prospekt: { label: 'Kontakt / razgovor', badge: 'bg-mist text-soft' },
   pregovori: { label: 'Pregovori', badge: 'bg-gold/40 text-navy' },
@@ -20,7 +22,7 @@ export default function VillaDialog({ villaId, onClose }) {
   const villa = villas.find((v) => v.id === villaId);
   const editing = !!villa;
   const [f, setF] = useState(() => ({
-    name: '', location: '', ownerName: '', phone: '', email: '', status: 'prospekt', contractSigned: '', contractUntil: '', notes: '',
+    name: '', location: '', region: '', ownerName: '', phone: '', email: '', status: 'prospekt', contractSigned: '', contractUntil: '', notes: '',
     ...(villa ? { ...villa, files: undefined } : {}),
   }));
   const [err, setErr] = useState('');
@@ -59,6 +61,13 @@ export default function VillaDialog({ villaId, onClose }) {
       <form onSubmit={save} className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2"><label className="label">Ime ville</label><input className="field" value={f.name} onChange={set('name')} autoFocus={!editing} /></div>
+          <div className="col-span-2"><label className="label">Regija</label>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(VILLA_REGIONS).map(([k, r]) => (
+                <button key={k} type="button" onClick={() => setF((x) => ({ ...x, region: x.region === k ? '' : k }))} className={f.region === k ? 'btn-primary !py-1.5 text-xs' : 'btn-outline !py-1.5 text-xs'}>{r.label}</button>
+              ))}
+            </div>
+          </div>
           <div className="col-span-2"><label className="label">Lokacija</label><input className="field" placeholder="npr. Lovran" value={f.location || ''} onChange={set('location')} /></div>
           <div className="col-span-2"><label className="label">Vlasnik</label><input className="field" value={f.ownerName || ''} onChange={set('ownerName')} /></div>
           <div><label className="label">Telefon</label><input type="tel" className="field" value={f.phone || ''} onChange={set('phone')} /></div>

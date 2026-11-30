@@ -4,7 +4,7 @@ import { useData } from '../data';
 import { missingTables } from '../data/remote';
 import PageHeader from '../components/PageHeader';
 import FirmBadge from '../components/FirmBadge';
-import VillaDialog, { VILLA_STATUS } from '../components/VillaDialog';
+import VillaDialog, { VILLA_STATUS, VILLA_REGIONS } from '../components/VillaDialog';
 import { waLink } from '../lib/leads';
 import { fmtDate, daysFromToday } from '../lib/dates';
 
@@ -14,10 +14,12 @@ export default function Villas() {
   const [open, setOpen] = useState(null); // {} = nova, {id} = uređivanje
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  const [region, setRegion] = useState('');
   const needle = q.trim().toLowerCase();
   const list = villas
     .filter((v) => !status || v.status === status)
-    .filter((v) => !needle || [v.name, v.ownerName, v.location, v.phone, v.email].some((x) => (x || '').toLowerCase().includes(needle)))
+    .filter((v) => !region || (region === 'none' ? !v.region : v.region === region))
+    .filter((v) => !needle || [v.name, v.ownerName, v.location, VILLA_REGIONS[v.region]?.label, v.phone, v.email].some((x) => (x || '').toLowerCase().includes(needle)))
     .sort((a, b) => a.name.localeCompare(b.name, 'hr'));
   const missing = missingTables.has('villas');
 
@@ -43,6 +45,10 @@ export default function Villas() {
           {Object.entries(VILLA_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
       </div>
+      <div className="mb-5 flex flex-wrap gap-2">
+        {[['', 'Sve regije'], ...Object.entries(VILLA_REGIONS).map(([k, r]) => [k, `${r.label} (${villas.filter((v) => v.region === k).length})`]), ['none', `Bez regije (${villas.filter((v) => !v.region).length})`]]
+          .map(([k, label]) => <button key={k} onClick={() => setRegion(k)} className={region === k ? 'btn-primary !py-1.5 text-xs' : 'btn-outline !py-1.5 text-xs'}>{label}</button>)}
+      </div>
 
       {!list.length && <div className="card p-5 text-sm text-soft">{villas.length ? 'Nema vila za ovaj filter.' : 'Još nema vila. Dodajte prvu gumbom „Nova vila”.'}</div>}
       <div className="grid gap-3 md:grid-cols-2">
@@ -54,6 +60,7 @@ export default function Villas() {
               <button className="block w-full text-left" onClick={() => setOpen({ id: v.id })}>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-serif text-lg font-semibold">{v.name}</span>
+                  {v.region && VILLA_REGIONS[v.region] && <span className={`badge ${VILLA_REGIONS[v.region].badge}`}>{VILLA_REGIONS[v.region].label}</span>}
                   <span className={`badge ${VILLA_STATUS[v.status]?.badge}`}>{VILLA_STATUS[v.status]?.label}</span>
                   {left != null && left < 0 && <span className="badge bg-red-600 text-white">Ugovor istekao</span>}
                   {left != null && left >= 0 && left <= 30 && <span className="badge bg-gold text-navy">Ugovor ističe za {left} d</span>}
