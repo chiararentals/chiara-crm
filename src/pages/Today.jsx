@@ -4,7 +4,8 @@ import { actions, useData } from '../data';
 import { useMe } from '../lib/me';
 import { useFirm } from '../lib/firm';
 import FirmBadge, { firmCardStyle } from '../components/FirmBadge';
-import { followUpState } from '../lib/leads';
+import { followUpState, inTasks } from '../lib/leads';
+import { signWaitDays } from '../lib/villas';
 import { isOverdue, sortTodos } from '../lib/todos';
 import PageHeader from '../components/PageHeader';
 import NewStayButton from '../components/NewStayButton';
@@ -26,11 +27,12 @@ function Section({ title, date, arrivals, departures }) {
 }
 
 function MyTasks() {
-  const { todos, leads } = useData();
+  const { todos, leads, villas = [] } = useData();
   const [me] = useMe();
   const [firm] = useFirm();
   const mine = sortTodos(todos.filter((t) => !t.done && t.assignee === me && t.dueDate && t.dueDate <= today() && (!firm || t.firm === firm)));
-  const due = leads.filter((l) => ['late', 'today'].includes(followUpState(l)) && (!firm || l.firm === firm));
+  const waitingVillas = villas.filter((v) => signWaitDays(v) != null);
+  const due = leads.filter(inTasks).filter((l) => ['late', 'today'].includes(followUpState(l)) && (!firm || l.firm === firm));
   return (
     <section className="mb-8">
       <h2 className="mb-3 text-2xl font-semibold">Moji zadaci danas <span className="badge bg-ink align-middle text-white">{mine.length}</span></h2>
@@ -47,6 +49,12 @@ function MyTasks() {
           </li>
         ))}
       </ul>
+      {waitingVillas.length > 0 && (
+        <Link to="/vile" className="card mt-3 flex items-center justify-between border border-amber-400 bg-amber-50 p-3.5 text-sm font-semibold">
+          <span>⏰ {waitingVillas.length} {waitingVillas.length === 1 ? 'vila čeka' : 'vila čeka'} potpis 10+ dana</span>
+          <span className="text-soft">Otvori →</span>
+        </Link>
+      )}
       {due.length > 0 && (
         <Link to="/kupci" className="card mt-3 flex items-center justify-between p-3.5 text-sm font-semibold">
           <span>{due.length} {due.length === 1 ? 'kupac čeka' : 'kupaca čeka'} follow-up (danas ili kasni)</span>

@@ -6,6 +6,7 @@ import PageHeader from '../components/PageHeader';
 import FirmBadge from '../components/FirmBadge';
 import VillaDialog, { VILLA_STATUS, VILLA_REGIONS } from '../components/VillaDialog';
 import { waLink } from '../lib/leads';
+import { signWaitDays } from '../lib/villas';
 import { fmtDate, fmtDateTime, daysFromToday } from '../lib/dates';
 
 // Baza vila za portfelj (Bonvia): ime ville, vlasnik, kontakt, ugovor i dokumenti
@@ -27,6 +28,7 @@ export default function Villas() {
       : sort === 'staro' ? lastTouch(a).localeCompare(lastTouch(b))
       : (b.createdAt || '').localeCompare(a.createdAt || ''));
   const missing = missingTables.has('villas');
+  const waiting = villas.filter((v) => signWaitDays(v) != null);
 
   return (
     <>
@@ -40,6 +42,11 @@ export default function Villas() {
         </div>
       )}
 
+      {waiting.length > 0 && (
+        <button onClick={() => { setStatus('cekamo'); setSort('staro'); }} className="card mb-5 block w-full border border-amber-400 bg-amber-50 p-3.5 text-left text-sm">
+          <b>⏰ {waiting.length} {waiting.length === 1 ? 'vila čeka' : 'vila čeka'} potpis 10+ dana:</b> {waiting.map((v) => v.name).join(', ')}. Vrijeme je za follow-up.
+        </button>
+      )}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <div className="relative min-w-[12rem] flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
@@ -72,6 +79,7 @@ export default function Villas() {
                   <span className="font-serif text-lg font-semibold">{v.name}</span>
                   {v.region && VILLA_REGIONS[v.region] && <span className={`badge ${VILLA_REGIONS[v.region].badge}`}><MapPin size={11} /> {VILLA_REGIONS[v.region].label}</span>}
                   <span className={`badge ${VILLA_STATUS[v.status]?.badge}`}>{VILLA_STATUS[v.status]?.label}</span>
+                  {signWaitDays(v) != null && <span className="badge bg-red-600 text-white">⏰ Čeka potpis {signWaitDays(v)} d</span>}
                   {left != null && left < 0 && <span className="badge bg-red-600 text-white">Ugovor istekao</span>}
                   {left != null && left >= 0 && left <= 30 && <span className="badge bg-gold text-navy">Ugovor ističe za {left} d</span>}
                 </div>

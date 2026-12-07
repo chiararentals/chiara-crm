@@ -342,10 +342,14 @@ export const actions = {
   // ---- Vile (Bonvia): ime ville, vlasnik, kontakt, ugovor, dokumenti ----
   addVilla(data) {
     const id = uid();
-    commit({ ...state, villas: [...(state.villas || []), { status: 'prospekt', files: [], notes: '', ...data, id, createdAt: now() }] });
+    commit({ ...state, villas: [...(state.villas || []), { status: 'prospekt', files: [], notes: '', ...data, id, createdAt: now(), statusAt: now() }] });
     return id;
   },
-  updateVilla(id, patch) { commit({ ...state, villas: patchList(state.villas || [], id, patch) }); },
+  updateVilla(id, patch) {
+    const cur = (state.villas || []).find((v) => v.id === id);
+    const p = cur && patch.status && patch.status !== cur.status ? { ...patch, statusAt: now() } : patch;
+    commit({ ...state, villas: patchList(state.villas || [], id, p) });
+  },
   deleteVilla(id) { commit({ ...state, villas: (state.villas || []).filter((v) => v.id !== id) }); },
 
   // ---- Content plan (društvene mreže, blog) ----
