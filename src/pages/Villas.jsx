@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Phone, Mail, MessageCircle, Plus, Paperclip, Search } from 'lucide-react';
+import { Phone, Mail, MessageCircle, Plus, Paperclip, Search, MapPin, StickyNote } from 'lucide-react';
 import { useData } from '../data';
 import { missingTables } from '../data/remote';
 import PageHeader from '../components/PageHeader';
 import FirmBadge from '../components/FirmBadge';
 import VillaDialog, { VILLA_STATUS, VILLA_REGIONS } from '../components/VillaDialog';
 import { waLink } from '../lib/leads';
-import { fmtDate, daysFromToday } from '../lib/dates';
+import { fmtDate, fmtDateTime, daysFromToday } from '../lib/dates';
 
 // Baza vila za portfelj (Bonvia): ime ville, vlasnik, kontakt, ugovor i dokumenti
 export default function Villas() {
@@ -15,12 +15,17 @@ export default function Villas() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [region, setRegion] = useState('');
+  const [sort, setSort] = useState('novo');
+  const lastNote = (v) => [...(v.log || [])].sort((a, b) => b.at.localeCompare(a.at))[0];
+  const lastTouch = (v) => lastNote(v)?.at || v.createdAt || '';
   const needle = q.trim().toLowerCase();
   const list = villas
     .filter((v) => !status || v.status === status)
     .filter((v) => !region || (region === 'none' ? !v.region : v.region === region))
     .filter((v) => !needle || [v.name, v.ownerName, v.location, VILLA_REGIONS[v.region]?.label, v.phone, v.email].some((x) => (x || '').toLowerCase().includes(needle)))
-    .sort((a, b) => a.name.localeCompare(b.name, 'hr'));
+    .sort((a, b) => sort === 'az' ? a.name.localeCompare(b.name, 'hr')
+      : sort === 'staro' ? lastTouch(a).localeCompare(lastTouch(b))
+      : (b.createdAt || '').localeCompare(a.createdAt || ''));
   const missing = missingTables.has('villas');
 
   return (
@@ -42,7 +47,12 @@ export default function Villas() {
         </div>
         <select className="field !w-auto !py-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">Svi statusi</option>
-          {Object.entries(VILLA_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          {Object.entries(VILLA_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label} ({villas.filter((x) => x.status === k).length})</option>)}
+        </select>
+        <select className="field !w-auto !py-2 text-sm" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Poredak">
+          <option value="novo">Najnovije dodane</option>
+          <option value="staro">Najdulje bez bilješke</option>
+          <option value="az">A – Z</option>
         </select>
       </div>
       <div className="mb-5 flex flex-wrap gap-2">
@@ -56,11 +66,11 @@ export default function Villas() {
           const left = v.contractUntil ? daysFromToday(v.contractUntil) : null;
           const wa = waLink(v.phone);
           return (
-            <div key={v.id} className="rounded-xl border border-black/5 p-3.5 shadow-card" style={{ background: '#C9B48A1F', borderLeft: '4px solid #C9B48A' }}>
+            <div key={v.id} className="rounded-xl border border-black/5 p-3.5 shadow-card" style={{ background: `${VILLA_STATUS[v.status]?.color || '#C9B48A'}1F`, borderLeft: `4px solid ${VILLA_STATUS[v.status]?.color || '#C9B48A'}`, opacity: v.status === 'odustali' ? 0.65 : 1 }}>
               <button className="block w-full text-left" onClick={() => setOpen({ id: v.id })}>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-serif text-lg font-semibold">{v.name}</span>
-                  {v.region && VILLA_REGIONS[v.region] && <span className={`badge ${VILLA_REGIONS[v.region].badge}`}>{VILLA_REGIONS[v.region].label}</span>}
+                  {v.region && VILLA_REGIONS[v.region] && <span className={`badge ${VILLA_REGIONS[v.region].badge}`}><MapPin size={11} /> {VILLA_REGIONS[v.region].label}</span>}
                   <span className={`badge ${VILLA_STATUS[v.status]?.badge}`}>{VILLA_STATUS[v.status]?.label}</span>
                   {left != null && left < 0 && <span className="badge bg-red-600 text-white">Ugovor istekao</span>}
                   {left != null && left >= 0 && left <= 30 && <span className="badge bg-gold text-navy">Ugovor ističe za {left} d</span>}
@@ -70,6 +80,7 @@ export default function Villas() {
                 {(v.contractSigned || v.contractUntil) && (
                   <div className="text-xs text-soft">Ugovor: {v.contractSigned ? fmtDate(v.contractSigned) : '—'} → {v.contractUntil ? fmtDate(v.contractUntil) : '—'}</div>
                 )}
+                {lastNote(v) && <div className="mt-1.5 flex items-start gap-1 rounded-lg bg-white/60 px-2 py-1 text-xs text-soft"><StickyNote size={12} className="mt-0.5 flex-none" /><span className="line-clamp-2"><b>{fmtDateTime(lastNote(v).at)}</b> · {lastNote(v).text}</span></div>}
                 {(v.files || []).length > 0 && <div className="mt-1 inline-flex items-center gap-1 text-xs text-soft"><Paperclip size={12} /> {(v.files || []).length} dokumenata</div>}
               </button>
               <div className="mt-3 flex flex-wrap gap-2 border-t border-mist pt-3">

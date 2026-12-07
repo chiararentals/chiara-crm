@@ -1,18 +1,25 @@
 import { useState } from 'react';
 import { FileText, Trash2, Upload } from 'lucide-react';
+import { fmtDateTime } from '../lib/dates';
 import Modal from './Modal';
 import { actions, useData } from '../data';
 import { useMe } from '../lib/me';
 import { ACCEPT, MAX_MB, filesEnabled, openFile, removeFile, uploadFile } from '../data/files';
 import { fmtDate } from '../lib/dates';
 
-export const VILLA_REGIONS = { istra: { label: 'Istra', badge: 'bg-emerald-100 text-emerald-800' }, kvarner: { label: 'Kvarner', badge: 'bg-sky-100 text-sky-800' }, dalmacija: { label: 'Dalmacija', badge: 'bg-amber-100 text-amber-800' } };
+// Regije su obrubljene oznake s pinom (da se razlikuju od punih oznaka statusa)
+export const VILLA_REGIONS = {
+  istra: { label: 'Istra', badge: 'border border-violet-300 bg-white text-violet-800' },
+  kvarner: { label: 'Kvarner', badge: 'border border-sky-300 bg-white text-sky-800' },
+  dalmacija: { label: 'Dalmacija', badge: 'border border-orange-300 bg-white text-orange-800' },
+};
 
 export const VILLA_STATUS = {
-  prospekt: { label: 'Kontakt / razgovor', badge: 'bg-mist text-soft' },
-  pregovori: { label: 'Pregovori', badge: 'bg-gold/40 text-navy' },
-  ugovor: { label: 'Ugovor potpisan', badge: 'bg-emerald-100 text-emerald-800' },
-  odustali: { label: 'Odustali', badge: 'bg-red-100 text-red-800' },
+  prospekt: { label: 'Kontakt / razgovor', badge: 'bg-mist text-soft', color: '#C9B48A' },
+  pregovori: { label: 'Pregovori', badge: 'bg-gold/40 text-navy', color: '#C9B48A' },
+  cekamo: { label: 'Čekamo potpis', badge: 'bg-amber-300 text-navy', color: '#F59E0B' },
+  ugovor: { label: '✓ Ugovor potpisan', badge: 'bg-emerald-600 text-white', color: '#059669' },
+  odustali: { label: 'Odustali', badge: 'bg-red-100 text-red-800', color: '#B91C1C' },
 };
 
 // Dodavanje/uređivanje ville + dokumenti (PDF ugovori). Dokumenti se spremaju odmah, neovisno o gumbu "Spremi".
@@ -29,12 +36,21 @@ export default function VillaDialog({ villaId, onClose }) {
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const files = villa?.files || [];
+  const log = [...(villa?.log || [])].sort((a, b) => b.at.localeCompare(a.at));
+  const [note, setNote] = useState('');
+  const addNote = () => {
+    const text = note.trim();
+    if (!text || !villa) return;
+    actions.updateVilla(villa.id, { log: [...(villa.log || []), { id: Math.random().toString(36).slice(2), at: new Date().toISOString(), by: me, text }] });
+    setNote('');
+  };
+  const delNote = (n) => confirm('Obrisati ovu bilješku?') && actions.updateVilla(villa.id, { log: (villa.log || []).filter((x) => x.id !== n.id) });
 
   const save = (e) => {
     e.preventDefault();
     if (!f.name.trim()) return;
     const data = { ...f, contractSigned: f.contractSigned || null, contractUntil: f.contractUntil || null };
-    delete data.files;
+    delete data.files; delete data.log;
     if (editing) actions.updateVilla(villa.id, data); else actions.addVilla(data);
     onClose();
   };
@@ -80,13 +96,33 @@ export default function VillaDialog({ villaId, onClose }) {
           <div><label className="label">Ugovor potpisan</label><input type="date" className="field" value={f.contractSigned || ''} onChange={set('contractSigned')} /></div>
           <div><label className="label">Ugovor vrijedi do</label><input type="date" className="field" value={f.contractUntil || ''} onChange={set('contractUntil')} /></div>
         </div>
-        <div><label className="label">Napomene</label><textarea className="field min-h-[70px]" value={f.notes || ''} onChange={set('notes')} /></div>
+        <div><label className="label">Opće napomene</label><textarea className="field min-h-[70px]" value={f.notes || ''} onChange={set('notes')} /></div>
         <div className="flex gap-2">
           {editing && <button type="button" onClick={remove} className="btn-outline text-wine">Obriši</button>}
           <button type="button" onClick={onClose} className="btn-ghost ml-auto">Zatvori</button>
           <button className="btn-primary" disabled={!f.name.trim()}>Spremi</button>
         </div>
       </form>
+
+      {editing && (
+        <section className="mt-6 border-t border-mist pt-4">
+          <h3 className="mb-2 text-lg font-semibold">Bilješke i follow-upi</h3>
+          <div className="flex gap-2">
+            <textarea className="field min-h-[56px] flex-1" placeholder="npr. Poslala follow-up mail, čekam odgovor…" value={note} onChange={(e) => setNote(e.target.value)} />
+            <button type="button" className="btn-primary self-end" disabled={!note.trim()} onClick={addNote}>Dodaj</button>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {log.map((n) => (
+              <li key={n.id} className="rounded-xl bg-mist px-3 py-2 text-sm">
+                <div className="flex items-center gap-2 text-xs text-mute"><span className="font-semibold text-soft">{fmtDateTime(n.at)}</span>{n.by && <span>· {n.by}</span>}
+                  <button type="button" className="ml-auto p-1 hover:text-wine" aria-label="Obriši bilješku" onClick={() => delNote(n)}><Trash2 size={14} /></button></div>
+                <div className="whitespace-pre-wrap">{n.text}</div>
+              </li>
+            ))}
+            {!log.length && <li className="text-sm text-mute">Još nema bilješki.</li>}
+          </ul>
+        </section>
+      )}
 
       {editing && (
         <section className="mt-6 border-t border-mist pt-4">
