@@ -94,7 +94,7 @@ function LeadCard({ lead, onEdit, onDetail, onContact, onData }) {
         <button className="btn-primary !px-3 !py-1.5 text-xs" onClick={() => onContact(lead)}><Check size={14} /> Follow-up odrađen</button>
         {!lead.suggestion && (inTasks(lead)
           ? <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => actions.updateLead(lead.id, { inTasks: false })}><Check size={14} /> U zadacima · makni</button>
-          : <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => actions.updateLead(lead.id, { inTasks: true, ...(lead.followUpDate && lead.followUpDate <= today() ? {} : { followUpDate: today() }) })}><ListPlus size={14} /> Dodaj u zadatke</button>)}
+          : <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => actions.updateLead(lead.id, { inTasks: true, inTasksAt: new Date().toISOString(), ...(lead.followUpDate && lead.followUpDate <= today() ? {} : { followUpDate: today() }) })}><ListPlus size={14} /> Dodaj u zadatke</button>)}
         {isWa && <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => confirm(`Prebaciti „${lead.name}” Marku? Nestaje s popisa WhatsApp, a ostaje u CRM-u kao Markov kupac.`) && actions.moveToMarko([lead.id])}>Prebaci Marku</button>}
         {isWa && wa && <a className="btn-outline !px-3 !py-1.5 text-xs" href={waLinkText(lead.phone, lead.suggestedMessage)} target="_blank" rel="noreferrer"><MessageSquareText size={14} /> WhatsApp{lead.suggestedMessage ? ' s porukom' : ''}</a>}
         <button className="btn-outline !px-3 !py-1.5 text-xs" onClick={() => onDetail(lead.id)}><Eye size={14} /> Detalji i povijest</button>
