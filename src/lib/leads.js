@@ -24,8 +24,9 @@ export function contractState(l) {
 }
 // Tko vodi kupca (u Zadacima se follow-up pojavi u stupcu te osobe). Zadano: Vanja.
 export const leadOwner = (l) => l.owner || 'Vanja';
-// Follow-up je u Zadacima samo ako ga je netko ručno dodao gumbom "Dodaj u zadatke" (ostavlja inTasksAt)
-export const inTasks = (l) => l.inTasks === true && !!l.inTasksAt;
+// Follow-up je u Zadacima ako je kupac stigao putem maila (Outlook) ili ga je netko ručno dodao gumbom "Dodaj u zadatke".
+// Odrađen follow-up ili gumb "makni" postavlja inTasks=false; novi mail ga ponovno uključuje.
+export const inTasks = (l) => l.inTasks === true || (l.inTasks == null && Array.isArray(l.mailIds) && l.mailIds.length > 0);
 
 const norm = (v) => String(v ?? '').trim();
 const key = (v) => norm(v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');

@@ -25,6 +25,7 @@ export function mergeLead(leads, parsed, messageId, id = crypto.randomUUID(), no
       lead: {
         ...cur,
         mailIds: [...(cur.mailIds || []), messageId].slice(-50),
+        inTasks: true,
         listingId: [...ids].join(', '),
         phone: cur.phone || parsed.phone,
         lastComm: parsed.lastComm,
@@ -36,6 +37,6 @@ export function mergeLead(leads, parsed, messageId, id = crypto.randomUUID(), no
   }
   return {
     action: 'created',
-    lead: { ...parsed, id, createdAt: now.toISOString(), notes: '', mailIds: [messageId], lastWrote: 'kupac', followUpDate: addDays(day, DAYS[parsed.temperature] ?? 7), lastContact: day },
+    lead: { ...parsed, id, createdAt: now.toISOString(), notes: '', mailIds: [messageId], inTasks: true, lastWrote: 'kupac', followUpDate: addDays(day, DAYS[parsed.temperature] ?? 7), lastContact: day },
   };
 }
