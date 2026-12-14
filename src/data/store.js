@@ -193,9 +193,13 @@ export const actions = {
     const t = today();
     const dow = new Date(`${t}T12:00:00`).getDay();
     const workday = dow >= 1 && dow <= 5;
-    const todos = state.todos.filter((x) => !(x.recurringId && !x.done && x.dueDate < t));
-    let changed = todos.length !== state.todos.length;
-    for (const r of state.recurring) {
+    // Jednokratno čišćenje: automatski dnevni zadaci "Follow-up kupaca preko maila/WhatsAppa" više ne postoje
+    const REMOVED = ['Follow-up kupaca preko maila', 'Follow-up kupaca preko WhatsAppa'];
+    const goneIds = new Set(state.recurring.filter((r) => REMOVED.includes(r.title)).map((r) => r.id));
+    const recurring = goneIds.size ? state.recurring.filter((r) => !goneIds.has(r.id)) : state.recurring;
+    const todos = state.todos.filter((x) => !(x.recurringId && !x.done && x.dueDate < t) && !(x.recurringId && goneIds.has(x.recurringId) && !x.done));
+    let changed = todos.length !== state.todos.length || goneIds.size > 0;
+    for (const r of recurring) {
       if (r.repeat === 'workdays' && !workday) continue;
       if (todos.some((x) => x.recurringId === r.id && x.dueDate === t)) continue;
       todos.push({
@@ -205,7 +209,7 @@ export const actions = {
       });
       changed = true;
     }
-    if (changed) commit({ ...state, todos });
+    if (changed) commit({ ...state, todos, recurring });
   },
 
   // ---- Kupci i leadovi ----

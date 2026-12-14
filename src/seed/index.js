@@ -17,8 +17,6 @@ export const RECURRING_SEED = [
   ['Check-in / check-out gostiju', 'chiara', 'Lea'],
   ['Pregled maila (Chiara)', 'chiara', 'Lea'],
   ['Pregled Bookinga i Airbnba', 'chiara', 'Lea'],
-  ['Follow-up kupaca preko maila', 'dux', 'Vanja'],
-  ['Follow-up kupaca preko WhatsAppa', 'dux', 'Vanja'],
 ].map(([title, firm, assignee], i) => ({ id: `r${i + 1}`, title, firm, assignee, repeat: 'daily' }));
 
 // Objekt -> jedinice. `null` = objekt ima samo jednu jedinicu (isto ime kao objekt).
